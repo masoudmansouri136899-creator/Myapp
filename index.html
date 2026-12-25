@@ -1,11 +1,94 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>اپ من</title>
-<body style="font-family:sans-serif;text-align:center;padding:40px">
-<h1>سلام! 👋</h1>
-<p>اولین نسخه‌ی اپ من</p>
-<button onclick="alert('کار می‌کند!')">امتحان کن</button>
+<title>مغازه‌های محله</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+*{box-sizing:border-box;font-family:Tahoma,sans-serif}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column}
+header{padding:8px;display:flex;gap:6px}
+select,button,input{font-size:15px;padding:9px;border-radius:8px;border:1px solid #ccc;background:#fff}
+header select{flex:1;min-width:0}
+button.main{background:#0a7d4f;color:#fff;border:0}
+#map{flex:1;min-height:40%}
+#list{max-height:35%;overflow:auto;padding:0 8px}
+.item{padding:10px 0;border-bottom:1px solid #eee}
+.item a,.item button{display:inline-block;font-size:13px;padding:5px 9px;margin:4px 0 0 4px}
+.stars button{border:0;background:none;font-size:22px;padding:2px;margin:0;color:#e5a100}
+</style>
+</head>
+<body>
+<header>
+  <select id="cat"></select>
+  <select id="sort"><option value="near">نزدیک‌ترین</option><option value="rate">بهترین امتیاز</option></select>
+  <button class="main" id="me">📍 من</button>
+  <button id="add">➕</button>
+  <button id="copy">📋</button>
+</header>
+<div id="map"></div>
+<div id="list"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+const CATS=['نانوایی','سوپرمارکت','گوشت‌فروشی','میوه‌فروشی','داروخانه','تعمیرات','خدمات','سایر'];
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('ذخیره نشد')}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let shared=[],local=load('places',[]),ratings=load('ratings',{}),me=null,adding=false,meDot;
+const map=L.map('map').setView([35.6892,51.389],12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+$('cat').innerHTML='<option value="">همه مشاغل</option>'+CATS.map(c=>'<option>'+c+'</option>').join('');
+const all=()=>[...shared,...local.filter(p=>!shared.some(s=>s.id===p.id))];
+function render(){
+  const c=$('cat').value, from=me||map.getCenter();
+  const items=all().filter(p=>!c||p.cat===c).map(p=>({...p,d:map.distance(from,[p.lat,p.lng]),r:ratings[p.id]||0}));
+  items.sort($('sort').value==='rate'?(a,b)=>b.r-a.r||a.d-b.d:(a,b)=>a.d-b.d);
+  layer.clearLayers();$('list').innerHTML='';
+  if(!items.length)$('list').innerHTML='<p>هنوز مغازه‌ای ثبت نشده. دکمه ➕ را بزنید.</p>';
+  items.forEach(p=>{
+    const ll=p.lat+','+p.lng;
+    L.marker([p.lat,p.lng]).bindPopup(esc(p.name)+'<br>'+esc(p.cat)).addTo(layer);
+    const div=document.createElement('div');div.className='item';
+    const dist=p.d<1000?Math.round(p.d)+' متر':(p.d/1000).toFixed(1)+' کیلومتر';
+    div.innerHTML='<b>'+esc(p.name)+'</b> · '+esc(p.cat)+' · '+dist+(me?'':' از مرکز نقشه')+
+      '<div class="stars">امتیاز من: '+[1,2,3,4,5].map(n=>'<button data-n="'+n+'">'+(n<=p.r?'★':'☆')+'</button>').join('')+'</div>'+
+      '<button class="show">نمایش</button>'+
+      '<a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+ll+'">مسیریابی گوگل</a>'+
+      '<a href="geo:'+ll+'?q='+ll+'">سایر مسیریاب‌ها</a>';
+    div.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{ratings[p.id]=+b.dataset.n;save('ratings',ratings);render()});
+    div.querySelector('.show').onclick=()=>map.setView([p.lat,p.lng],17);
+    $('list').appendChild(div);
+  });
+}
+$('cat').onchange=$('sort').onchange=render;
+$('me').onclick=()=>{
+  if(!navigator.geolocation)return alert('موقعیت‌یابی پشتیبانی نمی‌شود');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    me=L.latLng(pos.coords.latitude,pos.coords.longitude);
+    if(meDot)meDot.remove();
+    meDot=L.circleMarker(me,{radius:9}).bindPopup('شما اینجایید').addTo(map);
+    map.setView(me,16);render();
+  },()=>alert('اجازه دسترسی به موقعیت را بدهید و GPS را روشن کنید'),{enableHighAccuracy:true,timeout:15000});
+};
+$('add').onclick=()=>{adding=true;alert('روی محل مغازه در نقشه بزنید')};
+map.on('click',e=>{
+  if(!adding)return;adding=false;
+  const name=prompt('نام مغازه:');if(!name)return;
+  const n=prompt('شماره دسته:\n'+CATS.map((c,i)=>(i+1)+') '+c).join('\n'));if(n===null)return;
+  const num=+n.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  local.push({id:'p'+Date.now(),name,cat:CATS[num-1]||'سایر',lat:+e.latlng.lat.toFixed(6),lng:+e.latlng.lng.toFixed(6)});
+  save('places',local);render();
+});
+$('copy').onclick=()=>{
+  const t=JSON.stringify(all(),null,1);
+  navigator.clipboard.writeText(t).then(()=>alert('فهرست کپی شد. آن را در فایل places.json قرار دهید.'),()=>prompt('کپی کنید:',t));
+};
+map.on('moveend',()=>{if(!me)render()});
+fetch('places.json?t='+Date.now()).then(r=>r.ok?r.json():[]).then(d=>{shared=Array.isArray(d)?d:[];render()}).catch(render);
+render();
+</script>
 </body>
 </html>
