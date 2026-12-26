@@ -2,93 +2,190 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مغازه‌های محله</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d0021b">
+<title>تاپ تن</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css">
 <style>
-*{box-sizing:border-box;font-family:Tahoma,sans-serif}
-body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column}
-header{padding:8px;display:flex;gap:6px}
-select,button,input{font-size:15px;padding:9px;border-radius:8px;border:1px solid #ccc;background:#fff}
-header select{flex:1;min-width:0}
-button.main{background:#0a7d4f;color:#fff;border:0}
-#map{flex:1;min-height:40%}
-#list{max-height:35%;overflow:auto;padding:0 8px}
-.item{padding:10px 0;border-bottom:1px solid #eee}
-.item a,.item button{display:inline-block;font-size:13px;padding:5px 9px;margin:4px 0 0 4px}
-.stars button{border:0;background:none;font-size:22px;padding:2px;margin:0;color:#e5a100}
+:root{--red:#d0021b;--gray:#f1f2f6;--ink:#1d1f2b}
+*{box-sizing:border-box;font-family:Vazirmatn,Tahoma,sans-serif}
+[hidden]{display:none!important}
+body{margin:0;background:#e4e6ef;color:var(--ink);height:100vh;height:100dvh}
+#app{max-width:520px;height:100%;margin:auto;background:#fff;display:flex;flex-direction:column;position:relative;overflow:hidden}
+header{background:var(--red);color:#fff;padding:12px;display:flex;align-items:center;gap:10px;font-weight:700}
+header h1{font-size:17px;margin:0;flex:1;text-align:center}
+header button{background:none;border:0;color:#fff;font-size:22px;min-width:32px}
+main{flex:1;overflow:auto;padding:10px;position:relative}
+nav{display:flex;border-top:1px solid #ddd}
+nav button{flex:1;background:#fff;border:0;padding:6px;font-size:12px;color:#555}
+nav button b{display:block;font-size:20px}
+nav button.on{color:var(--red);font-weight:700}
+input,select,textarea{font-size:15px;padding:10px;border:0;border-radius:12px;background:var(--gray);width:100%}
+.btn{background:var(--red);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-size:14px;text-decoration:none;display:inline-block;text-align:center}
+.btn.light{background:var(--gray);color:var(--ink)}
+.row{display:flex;gap:8px;margin:8px 0}.row>*{flex:1}
+.logo{text-align:center;color:var(--red);font-weight:800;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cat{background:#fff;border:1px solid #eee;box-shadow:0 2px 8px #0000000d;border-radius:14px;padding:8px 2px;font-size:11px}
+.cat b{display:block;font-size:22px}
+.card{display:flex;gap:10px;align-items:center;border:1px solid #eee;border-radius:14px;padding:8px;margin-bottom:8px;cursor:pointer;box-shadow:0 2px 8px #0000000a}
+.thumb{width:56px;height:56px;border-radius:10px;background:var(--gray);display:flex;align-items:center;justify-content:center;font-size:28px;flex:none}
+.card.mini{padding:5px 8px;margin-bottom:4px}.mini .thumb{width:36px;height:36px;font-size:19px}
+.grow{flex:1;min-width:0}.muted{color:#777;font-size:12px}.score{color:#b77900;font-size:13px}
+.hero{border-radius:16px;margin-top:10px;display:block;width:100%}
+.nums{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;direction:ltr}
+.nums button{padding:8px 0;border:1px solid #ddd;background:#fff;border-radius:8px}
+.nums button.on{background:var(--red);color:#fff}
+.comment{background:var(--gray);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px}
+.link{background:none;border:0;color:var(--red);font-size:12px;padding:4px}
+#mapbox{position:absolute;inset:0;display:flex;flex-direction:column}
+#map{flex:1;background:var(--gray)}
+#splash{position:absolute;inset:0;background:linear-gradient(#cfe6fb,#fff);z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding-top:14vh}
+#splash h2{color:var(--red);font-size:52px;margin:0}
+.pin{font-size:30px;line-height:1}
 </style>
 </head>
 <body>
-<header>
-  <select id="cat"></select>
-  <select id="sort"><option value="near">نزدیک‌ترین</option><option value="rate">بهترین امتیاز</option></select>
-  <button class="main" id="me">📍 من</button>
-  <button id="add">➕</button>
-  <button id="copy">📋</button>
-</header>
-<div id="map"></div>
-<div id="list"></div>
+<div id="app">
+  <div id="splash">
+    <div style="text-align:center"><svg width="90" height="110" viewBox="0 0 90 110"><path fill="#d0021b" d="M45 0C20 0 3 19 3 43c0 28 42 67 42 67s42-39 42-67C87 19 70 0 45 0z"/><path fill="#fff" d="M45 18l7 15 16 2-12 11 3 17-14-9-14 9 3-17-12-11 16-2z"/></svg>
+    <h2>تاپ‌تن</h2><p>مشاغل برتر، نزدیک شما</p></div>
+    <div class="sky" style="width:100%"></div>
+  </div>
+  <header id="head"></header>
+  <main id="main"></main>
+  <nav id="nav"></nav>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
-const CATS=['نانوایی','سوپرمارکت','گوشت‌فروشی','میوه‌فروشی','داروخانه','تعمیرات','خدمات','سایر'];
-const $=id=>document.getElementById(id);
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('ذخیره نشد')}};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let shared=[],local=load('places',[]),ratings=load('ratings',{}),me=null,adding=false,meDot;
-const map=L.map('map').setView([35.6892,51.389],12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-const layer=L.layerGroup().addTo(map);
-$('cat').innerHTML='<option value="">همه مشاغل</option>'+CATS.map(c=>'<option>'+c+'</option>').join('');
-const all=()=>[...shared,...local.filter(p=>!shared.some(s=>s.id===p.id))];
-function render(){
-  const c=$('cat').value, from=me||map.getCenter();
-  const items=all().filter(p=>!c||p.cat===c).map(p=>({...p,d:map.distance(from,[p.lat,p.lng]),r:ratings[p.id]||0}));
-  items.sort($('sort').value==='rate'?(a,b)=>b.r-a.r||a.d-b.d:(a,b)=>a.d-b.d);
-  layer.clearLayers();$('list').innerHTML='';
-  if(!items.length)$('list').innerHTML='<p>هنوز مغازه‌ای ثبت نشده. دکمه ➕ را بزنید.</p>';
-  items.forEach(p=>{
-    const ll=p.lat+','+p.lng;
-    L.marker([p.lat,p.lng]).bindPopup(esc(p.name)+'<br>'+esc(p.cat)).addTo(layer);
-    const div=document.createElement('div');div.className='item';
-    const dist=p.d<1000?Math.round(p.d)+' متر':(p.d/1000).toFixed(1)+' کیلومتر';
-    div.innerHTML='<b>'+esc(p.name)+'</b> · '+esc(p.cat)+' · '+dist+(me?'':' از مرکز نقشه')+
-      '<div class="stars">امتیاز من: '+[1,2,3,4,5].map(n=>'<button data-n="'+n+'">'+(n<=p.r?'★':'☆')+'</button>').join('')+'</div>'+
-      '<button class="show">نمایش</button>'+
-      '<a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+ll+'">مسیریابی گوگل</a>'+
-      '<a href="geo:'+ll+'?q='+ll+'">سایر مسیریاب‌ها</a>';
-    div.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{ratings[p.id]=+b.dataset.n;save('ratings',ratings);render()});
-    div.querySelector('.show').onclick=()=>map.setView([p.lat,p.lng],17);
-    $('list').appendChild(div);
-  });
+const YAZD=[31.8974,54.3569];
+const CATS=[['رستوران','🍽️'],['فروشگاه','🛍️'],['کافی‌شاپ','☕'],['تعمیرگاه','🔧'],['داروخانه','💊'],['سوپرمارکت','🛒'],['نانوایی','🍞'],['آپاراتی','🛞'],['کفش‌فروشی','👞'],['پمپ بنزین','⛽'],['آرایشگاه','💈'],['فست‌فود','🍔'],['قنادی','🍰'],['میوه‌فروشی','🍎'],['قصابی','🥩'],['پوشاک','👕'],['طلافروشی','💍'],['موبایل','📱'],['لوازم خانگی','📺'],['لوازم‌التحریر','📚'],['کارواش','🚿'],['تعویض روغن','🛢️'],['لوازم یدکی','⚙️'],['پزشک','🩺'],['آزمایشگاه','🔬'],['باشگاه','🏋️'],['خشکشویی','🧺'],['قالیشویی','🧶'],['لوله‌کشی','🚰'],['برق‌کاری','💡'],['خیاطی','🧵'],['بانک','🏦']];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fa=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:1});
+const icon=c=>(CATS.find(x=>x[0]===c)||[0,'🏪'])[1];
+const sample=(id,name,cat,dy,dx,sum,n)=>({id,name,cat,lat:YAZD[0]+dy,lng:YAZD[1]+dx,address:'یزد، آدرس نمونه',phone:'',desc:'این یک مغازه نمونه برای آزمایش است.',sum,n});
+const SEED=[sample('s1','رستوران نمونه ۱','رستوران',.004,.003,92,10),sample('s2','رستوران نمونه ۲','رستوران',-.008,.006,70,9),sample('s3','کافه نمونه','کافی‌شاپ',.002,-.005,85,10),sample('s4','داروخانه نمونه ۱','داروخانه',-.003,-.002,44,5),sample('s5','داروخانه نمونه ۲','داروخانه',.009,.001,78,8),sample('s6','سوپری نمونه','سوپرمارکت',-.001,.008,63,8),sample('s7','پمپ بنزین نمونه','پمپ بنزین',.012,-.009,30,5),sample('s8','آپاراتی نمونه','آپاراتی',-.01,-.007,27,3)];
+let D;try{D=JSON.parse(localStorage.getItem('topten'))}catch(e){}
+D=D||{places:SEED,ratings:{},comments:[],favs:[]};
+const save=()=>{try{localStorage.setItem('topten',JSON.stringify(D))}catch(e){alert('ذخیره نشد')}};
+let view={name:'home'},me=null,map=null;
+const place=id=>D.places.find(p=>p.id===id);
+const stats=p=>{const mine=D.ratings[p.id],n=p.n+(mine?1:0),sum=p.sum+(mine||0);return{n,avg:n?sum/n:0,rank:(sum+6*5)/(n+5)}};
+const scoreText=p=>{const s=stats(p);return s.n?`⭐ ${fa(s.avg)} از ۱۰ (${fa(s.n)} رأی)`:'هنوز رأیی ندارد'};
+function dist(p){if(!me)return null;const r=Math.PI/180,a=Math.sin((p.lat-me[0])*r/2)**2+Math.cos(me[0]*r)*Math.cos(p.lat*r)*Math.sin((p.lng-me[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(a))}
+const distText=p=>{const d=dist(p);return d===null?'':d<1000?` · ${fa(Math.round(d))} متر`:` · ${fa(d/1000)} کیلومتر`};
+const card=(p,mini,extra='')=>`<div class="card ${mini?'mini':''}" data-go="detail" data-id="${p.id}"><div class="thumb">${icon(p.cat)}</div><div class="grow"><b>${esc(p.name)}</b><div class="muted">${esc(p.cat)}${distText(p)}</div><div class="score">${scoreText(p)}</div></div>${extra}</div>`;
+const tower=(x,h)=>`<rect x="${x}" y="${130-h}" width="26" height="${h}" fill="#c99a63"/><path d="M${x+5} ${138-h}v28m8-28v28m8-28v28" stroke="#7d5a35" stroke-width="4"/>`;
+const SKY=`<svg class="hero" viewBox="0 0 360 130" preserveAspectRatio="xMidYMax slice"><rect width="360" height="130" fill="#a9d3f5"/>${tower(40,108)}${tower(230,86)}${tower(290,66)}<path d="M0 130V90h30a20 20 0 0 1 40 0h40V75h50v18a30 30 0 0 1 60 0h40V82h60v10h40v38z" fill="#ddb57f"/></svg>`;
+function makeMap(id,center,zoom){
+  if(!window.L){$('#'+id).innerHTML='<p style="text-align:center">نقشه بارگذاری نشد. اینترنت را بررسی کنید.</p>';return null}
+  const m=L.map(id).setView(center,zoom);
+  // نقشه موقت؛ پس از دریافت کلید، اینجا نقشه نشان جایگزین می‌شود
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap (موقت)'}).addTo(m);
+  return m;
 }
-$('cat').onchange=$('sort').onchange=render;
-$('me').onclick=()=>{
+const marker=(p,size,op)=>L.marker([p.lat,p.lng],{opacity:op,icon:L.divIcon({className:'pin',html:`<span style="font-size:${size}px">📍</span>`,iconSize:[size,size],iconAnchor:[size/2,size]})});
+function locate(done){
   if(!navigator.geolocation)return alert('موقعیت‌یابی پشتیبانی نمی‌شود');
-  navigator.geolocation.getCurrentPosition(pos=>{
-    me=L.latLng(pos.coords.latitude,pos.coords.longitude);
-    if(meDot)meDot.remove();
-    meDot=L.circleMarker(me,{radius:9}).bindPopup('شما اینجایید').addTo(map);
-    map.setView(me,16);render();
-  },()=>alert('اجازه دسترسی به موقعیت را بدهید و GPS را روشن کنید'),{enableHighAccuracy:true,timeout:15000});
-};
-$('add').onclick=()=>{adding=true;alert('روی محل مغازه در نقشه بزنید')};
-map.on('click',e=>{
-  if(!adding)return;adding=false;
-  const name=prompt('نام مغازه:');if(!name)return;
-  const n=prompt('شماره دسته:\n'+CATS.map((c,i)=>(i+1)+') '+c).join('\n'));if(n===null)return;
-  const num=+n.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-  local.push({id:'p'+Date.now(),name,cat:CATS[num-1]||'سایر',lat:+e.latlng.lat.toFixed(6),lng:+e.latlng.lng.toFixed(6)});
-  save('places',local);render();
+  navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.latitude,p.coords.longitude];done()},()=>alert('اجازه دسترسی به موقعیت را بدهید و GPS را روشن کنید'),{timeout:15000});
+}
+function go(name,extra={}){view={name,...extra,back:name==='detail'||name==='list'?view:null};render()}
+const titles={list:()=>view.cat||(view.q?'نتیجه جستجو':'همه مشاغل'),detail:()=>'مشخصات',map:()=>'نقشه مشاغل',comments:()=>'نظرات',favs:()=>'علاقه‌مندی‌ها',admin:()=>'پنل مدیر'};
+function render(){
+  if(map){map.remove();map=null}
+  const v=view.name,m=$('#main');
+  m.scrollTop=0;
+  $('#head').hidden=v==='home';
+  $('#head').innerHTML=`<button data-back aria-label="بازگشت">${view.back||v==='admin'?'›':''}</button><h1>${esc(titles[v]?.()||'')}</h1><button></button>`;
+  $('#nav').innerHTML=[['home','🏠','خانه'],['map','📍','نقشه'],['comments','💬','نظرات'],['favs','❤️','علاقه‌مندی‌ها']].map(t=>`<button data-go="${t[0]}" class="${v===t[0]?'on':''}"><b>${t[1]}</b>${t[2]}</button>`).join('');
+  screens[v](m);
+}
+const screens={
+home(m){
+  m.innerHTML=`<div class="row" style="align-items:center"><div></div><div class="logo">📍 تاپ‌تن</div><div style="text-align:left"><button class="link" data-go="admin">⚙️ مدیر</button></div></div>
+  <div class="row"><select aria-label="استان"><option>استان یزد</option></select><select aria-label="شهر"><option>یزد</option></select></div>
+  <form id="search"><input id="q" placeholder="🔍 جستجو در مشاغل یزد..."></form>
+  <div class="grid" style="margin-top:10px">${CATS.slice(0,11).map(c=>`<button class="cat" data-go="list" data-cat="${c[0]}"><b>${c[1]}</b>${c[0]}</button>`).join('')}<button class="cat" id="more"><b>➕</b>همه مشاغل</button></div>${SKY}<div class="muted" style="text-align:center">یزد، شهر دوست‌داشتنی ما</div>`;
+  $('#search').onsubmit=e=>{e.preventDefault();go('list',{q:$('#q').value.trim()})};
+  $('#more').onclick=()=>{$('.grid').innerHTML=CATS.map(c=>`<button class="cat" data-go="list" data-cat="${c[0]}"><b>${c[1]}</b>${c[0]}</button>`).join('')};
+},
+list(m){
+  const items=D.places.filter(p=>(!view.cat||p.cat===view.cat)&&(!view.q||(p.name+p.cat+p.address).includes(view.q)));
+  const near=view.sort==='near';
+  items.sort(near?(a,b)=>dist(a)-dist(b):(a,b)=>stats(b).rank-stats(a).rank);
+  m.innerHTML=`<div class="row"><button class="btn ${near?'light':''}" id="top">⭐ بیشترین امتیاز</button><button class="btn ${near?'':'light'}" id="near">📍 نزدیک‌ترین</button></div>${items.map(p=>card(p)).join('')||'<p>هنوز مغازه‌ای ثبت نشده است.</p>'}`;
+  $('#top').onclick=()=>{view.sort='top';render()};
+  $('#near').onclick=()=>locate(()=>{view.sort='near';render()});
+},
+detail(m){
+  const p=place(view.id),fav=D.favs.includes(p.id),mine=D.ratings[p.id];
+  const cs=D.comments.filter(c=>c.pid===p.id&&c.ok);
+  m.innerHTML=`<div class="thumb" style="width:100%;height:130px;font-size:64px">${icon(p.cat)}</div>
+  <h2 style="margin:8px 0">${esc(p.name)}</h2><div class="score">${scoreText(p)}</div><p>📍 ${esc(p.address)}</p>
+  <div class="row">${p.phone?`<a class="btn light" href="tel:${esc(p.phone)}">📞 تماس</a>`:'<button class="btn light" disabled>📞 بدون شماره</button>'}<a class="btn light" href="geo:${p.lat},${p.lng}?q=${p.lat},${p.lng}">🧭 مسیریابی</a><button class="btn light" id="fav">${fav?'❤️ ذخیره شد':'🤍 ذخیره'}</button></div>
+  <p>${esc(p.desc)}</p><div id="mini" style="height:160px;border-radius:12px"></div>
+  <h3>نمره شما (۱ تا ۱۰)</h3><div class="nums">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" class="${mine===n?'on':''}">${fa(n)}</button>`).join('')}</div>
+  <h3>نظرات مردم</h3><textarea id="text" rows="3" placeholder="نظر خود را بنویسید..."></textarea><button class="btn" id="send">ثبت نظر</button>
+  ${cs.map(c=>`<div class="comment">${esc(c.text)}<br><button class="link" data-report="${c.id}">${c.reported?'گزارش شد':'گزارش نظر نامناسب'}</button></div>`).join('')||'<p class="muted">هنوز نظری منتشر نشده است.</p>'}`;
+  map=makeMap('mini',[p.lat,p.lng],16);if(map)marker(p,32,1).addTo(map);
+  $('#fav').onclick=()=>{D.favs=fav?D.favs.filter(i=>i!==p.id):[...D.favs,p.id];save();render()};
+  m.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const y=m.scrollTop;D.ratings[p.id]=+b.dataset.n;save();render();m.scrollTop=y});
+  $('#send').onclick=()=>{const t=$('#text').value.trim();if(!t)return;D.comments.unshift({id:'c'+Date.now(),pid:p.id,text:t,ok:false});save();alert('نظر شما ثبت شد و پس از تأیید مدیر منتشر می‌شود.');render()};
+  m.querySelectorAll('[data-report]').forEach(b=>b.onclick=()=>{D.comments.find(c=>c.id===b.dataset.report).reported=true;save();render()});
+},
+map(m){
+  m.innerHTML=`<div id="mapbox"><div style="padding:8px"><input id="ms" placeholder="🔍 چه شغلی را می‌خواهید؟"><div id="sugg" class="grid" style="margin-top:6px;max-height:35vh;overflow:auto" hidden></div></div><div id="map"></div><div id="picked" style="padding:0 8px"></div></div>`;
+  map=makeMap('map',me||YAZD,13);
+  let sel='';
+  const layer=map&&L.layerGroup().addTo(map);
+  const draw=()=>{if(!map)return;layer.clearLayers();D.places.forEach(p=>{const on=sel&&p.cat===sel;marker(p,on?44:28,!sel||on?1:.3).on('click',()=>{$('#picked').innerHTML=card(p,true)}).addTo(layer)})};
+  const suggest=()=>{const q=$('#ms').value.trim();$('#sugg').hidden=false;$('#sugg').innerHTML=`<button class="cat" data-pick=""><b>🗺️</b>همه</button>`+CATS.filter(c=>c[0].includes(q)||c[0]===sel).map(c=>`<button class="cat" data-pick="${c[0]}"><b>${c[1]}</b>${c[0]}</button>`).join('')};
+  $('#ms').onfocus=()=>{$('#ms').value='';suggest()};$('#ms').oninput=suggest;
+  $('#sugg').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b)return;sel=b.dataset.pick;$('#ms').value=sel;$('#sugg').hidden=true;$('#picked').innerHTML='';draw();map&&map.invalidateSize()};
+  draw();
+},
+comments(m){
+  const my=view.tab==='my';
+  const cs=D.comments.filter(c=>(my||c.ok)&&place(c.pid));
+  m.innerHTML=`<div class="row"><button class="btn ${my?'light':''}" id="latest">تازه‌ترین نظرات</button><button class="btn ${my?'':'light'}" id="mine">نظرات من</button></div>${cs.map(c=>`<div class="comment"><b data-go="detail" data-id="${c.pid}">${esc(place(c.pid).name)}</b> <span class="score">${D.ratings[c.pid]?'⭐ '+fa(D.ratings[c.pid]):''}</span><br>${esc(c.text)}${my?`<br><span class="muted">${c.ok?'منتشر شده':'در انتظار تأیید'}</span> <button class="link" data-edit="${c.id}">ویرایش</button><button class="link" data-del="${c.id}">حذف</button>`:''}</div>`).join('')||'<p class="muted">هنوز نظری نیست.</p>'}`;
+  $('#latest').onclick=()=>{view.tab='';render()};$('#mine').onclick=()=>{view.tab='my';render()};
+  m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const c=D.comments.find(x=>x.id===b.dataset.edit),t=prompt('ویرایش نظر:',c.text);if(t&&t.trim()){c.text=t.trim();c.ok=false;save();render()}});
+  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('حذف شود؟')){D.comments=D.comments.filter(x=>x.id!==b.dataset.del);save();render()}});
+},
+favs(m){
+  m.innerHTML=D.favs.map(place).filter(Boolean).map(p=>card(p,true,`<button class="link" data-unfav="${p.id}" aria-label="حذف">❤️</button>`)).join('')||'<p class="muted">هنوز مغازه‌ای ذخیره نکرده‌اید.</p>';
+},
+admin(m){
+  const e=view.edit?place(view.edit):{},pend=D.comments.filter(c=>!c.ok&&place(c.pid));
+  let pos=e.lat?[e.lat,e.lng]:null;
+  m.innerHTML=`<p class="muted">نسخه آزمایشی: این پنل هنوز رمز ندارد.</p><h3>${view.edit?'ویرایش':'افزودن'} مغازه</h3>
+  <input id="name" placeholder="نام مغازه" value="${esc(e.name)}"><div class="row"><select id="cat">${CATS.map(c=>`<option ${c[0]===e.cat?'selected':''}>${c[0]}</option>`).join('')}</select><input id="phone" type="tel" placeholder="تلفن" value="${esc(e.phone)}"></div>
+  <input id="address" placeholder="آدرس دقیق" value="${esc(e.address)}"><div class="row"><textarea id="desc" placeholder="توضیحات">${esc(e.desc)}</textarea></div>
+  <p class="muted">محل مغازه را روی نقشه لمس کنید:</p><div id="pickmap" style="height:220px"></div><div class="row"><button class="btn" id="ok">ذخیره مغازه</button></div>
+  <h3>نظرات در انتظار تأیید (${fa(pend.length)})</h3>${pend.map(c=>`<div class="comment"><b>${esc(place(c.pid).name)}</b><br>${esc(c.text)}<br><button class="link" data-approve="${c.id}">تأیید</button><button class="link" data-reject="${c.id}">رد</button></div>`).join('')}
+  <h3>مغازه‌ها</h3>${D.places.map(p=>`<div class="comment">${esc(p.name)} <button class="link" data-edit="${p.id}">ویرایش</button><button class="link" data-remove="${p.id}">حذف</button></div>`).join('')}`;
+  map=makeMap('pickmap',pos||YAZD,pos?16:13);
+  if(map){let mk=pos&&marker(e,32,1).addTo(map);map.on('click',ev=>{pos=[ev.latlng.lat,ev.latlng.lng];if(mk)mk.remove();mk=marker({lat:pos[0],lng:pos[1]},32,1).addTo(map)})}
+  $('#ok').onclick=()=>{const name=$('#name').value.trim();if(!name||!pos)return alert('نام و محل مغازه لازم است.');
+    const data={name,cat:$('#cat').value,phone:$('#phone').value.trim(),address:$('#address').value.trim(),desc:$('#desc').value.trim(),lat:pos[0],lng:pos[1]};
+    if(view.edit)Object.assign(e,data);else D.places.push({id:'p'+Date.now(),sum:0,n:0,...data});
+    view.edit=null;save();render()};
+  const on=(a,f)=>m.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>{f(b.dataset[a]);save();render()});
+  on('approve',id=>D.comments.find(c=>c.id===id).ok=true);
+  on('reject',id=>D.comments=D.comments.filter(c=>c.id!==id));
+  on('edit',id=>view.edit=id);
+  on('remove',id=>{if(confirm('حذف شود؟'))D.places=D.places.filter(p=>p.id!==id)});
+}};
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-back]')){if(view.back){view=view.back;render()}else if(view.name==='admin')go('home');return}
+  const u=e.target.closest('[data-unfav]');if(u){D.favs=D.favs.filter(i=>i!==u.dataset.unfav);save();render();return}
+  const g=e.target.closest('[data-go]');if(g)go(g.dataset.go,{cat:g.dataset.cat,id:g.dataset.id});
 });
-$('copy').onclick=()=>{
-  const t=JSON.stringify(all(),null,1);
-  navigator.clipboard.writeText(t).then(()=>alert('فهرست کپی شد. آن را در فایل places.json قرار دهید.'),()=>prompt('کپی کنید:',t));
-};
-map.on('moveend',()=>{if(!me)render()});
-fetch('places.json?t='+Date.now()).then(r=>r.ok?r.json():[]).then(d=>{shared=Array.isArray(d)?d:[];render()}).catch(render);
+$('.sky').innerHTML=SKY;
 render();
+setTimeout(()=>$('#splash').hidden=true,2500);
 </script>
 </body>
 </html>
